@@ -173,6 +173,12 @@ asc xcode-cloud build-runs list --workflow-id "WORKFLOW_ID" --sort "-number" --l
 - Poll each pending Xcode Cloud run and App Store Connect build processing state every 60 seconds, using the exact resolved run/build identifiers where available
 - Keep the turn active with interruptible waits no longer than 60 seconds; send a concise status update at least once per minute while waiting
 - Refresh remote state on every poll rather than repeating cached status; distinguish Xcode Cloud completion from App Store Connect processing completion
+- Every poll must check both sources: Xcode Cloud runs across all of the app's workflows and App Store Connect builds for the app (`asc builds list` sorted by upload date); a build can arrive from another workflow, a tag or branch trigger, a manual run, or a local Xcode upload
+- Match by marketing version and build number newer than the last known build, not only by an exact commit SHA; treat a commit, tag, or branch match as a hint, not the sole filter
+- Exit the poll as soon as either source shows a new relevant build, then continue from its actual state instead of waiting for the originally expected run
+- Before polling for a run that has not started, read the workflow's start conditions (`asc xcode-cloud workflows` details) instead of assuming a push triggers it
+- If no new run or build appears within 5 minutes of the triggering push or tag, stop polling and report it as a missing-trigger blocker, offering to start the workflow manually with `asc xcode-cloud run`; do not keep a "not started" loop running
+- Background poll scripts must apply the same two-source check, the 5-minute not-started limit, and exit on any relevant build; never write a fixed long loop that only watches one workflow or one SHA
 - A temporarily absent uploaded build or `PROCESSING` state is pending when the matching run is still active or has succeeded and upload/processing is expected; keep polling until it becomes available and eligible
 - Continue independent metadata and release work while builds wait, and advance each ready release without waiting for the others
 - Resume the next stage automatically when its prerequisites are met, preserving the existing explicit build-selection/submission confirmation
