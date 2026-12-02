@@ -39,7 +39,6 @@ Resolve these before creating the GitHub release or changing App Store Connect:
 - User-provided new version string, with one leading `v` or `V` removed for App Store Connect
 - Platforms to include
 - Localizations to include
-- Currently released version for each platform
 - User-provided changelog text
 
 ## Phase 0: Create the GitHub release
@@ -72,7 +71,7 @@ Resolve these before creating the GitHub release or changing App Store Connect:
 ## Phase 1: Prepare metadata
 
 1. Resolve the app and included platforms
-   - Resolve platform-specific current released versions and target new versions
+   - Resolve platform-specific target new versions
    - If App Store Connect has no version history for a platform, report that and continue only with resolved App Store Connect platforms
    - Common discovery commands:
 
@@ -91,24 +90,20 @@ rg "MARKETING_VERSION|PRODUCT_BUNDLE_IDENTIFIER" "*.xcodeproj/project.pbxproj"
 
 3. Resolve localizations for every included platform
    - Create missing target-version localizations when needed
-   - Inspect source and target localizations before copying fields:
+   - Inspect target localizations before editing fields:
 
 ```bash
 asc localizations list --version "VERSION_ID" --output json --pretty
 asc localizations list --version "VERSION_ID" --output table
 ```
 
-4. Copy promotional text from the currently released version
-   - For each included platform and locale, read the released version localization
-   - Copy only the promotional text from the released version to the target new version
-   - Do not copy unrelated version metadata unless needed by `asc` to preserve existing values
-   - Track the promotional text copied for each locale so it can be reported in the Phase 1 summary
-
-5. Add changelog text to the new version
-   - Set `whatsNew` or the current `asc` equivalent on every included target-version localization
+4. Replace changelog text on the new version
+   - App Store Connect carries promotional text and `whatsNew` over from the previous version when a new version is created; do not copy or edit promotional text
+   - Overwrite `whatsNew` or the current `asc` equivalent on every included target-version localization, even when it already contains text, so no previous-version changelog remains
    - Use the exact user-provided changelog text published in Phase 0 across all included localizations
+   - After writing, read back every included localization and verify `whatsNew` exactly matches the supplied changelog
 
-6. Validate and apply
+5. Validate and apply
    - Prefer the canonical metadata workflow when practical:
 
 ```bash
@@ -122,7 +117,7 @@ asc metadata push --app "APP_ID" --version "NEW_VERSION" --platform PLATFORM --d
    - Version-localization quick edits commonly look like this:
 
 ```bash
-asc localizations update --version "VERSION_ID" --locale "LOCALE" --promotional-text "PROMOTIONAL_TEXT" --whats-new "CHANGELOG_TEXT" --output table
+asc localizations update --version "VERSION_ID" --locale "LOCALE" --whats-new "CHANGELOG_TEXT" --output table
 ```
 
    - After quick edits, pull remote metadata to a temporary directory and validate the current App Store Connect state:
@@ -135,9 +130,8 @@ asc metadata validate --dir "$TMP_DIR" --output table
 
    - Always validate after editing and before submission
 
-7. Confirm the build
+6. Confirm the build
    - Report the prepared app, version, platforms, localizations, validation state, and next action
-   - Include a compact table of promotional text by locale for each prepared platform
    - Discover and report the relevant Xcode Cloud build number, progress, and commit message for the app and platforms
    - Match the run to the release target commit/tag and platform; do not select an unrelated run just because it is newest
    - If no relevant run or build exists yet, check the repository's configured release trigger and keep polling when that trigger is expected to produce the build; report a missing trigger or required manual action as a blocker
