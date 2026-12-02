@@ -14,6 +14,7 @@ Use this skill to create a GitHub release from the user’s version and changelo
 - Include all localizations unless the user explicitly narrows localizations
 - Do not localize changelogs unless the user explicitly asks for localization
 - Use the version and changelog supplied by the user; ask only for missing inputs
+- If no version is supplied, derive it from the app project's current Git branch name before asking
 - Create the GitHub release before changing App Store Connect; supplying the version and changelog for this workflow authorizes release creation and metadata preparation without a separate release confirmation
 - Use the same supplied changelog text across every included localization by default
 - Keep the chat active while a relevant build is queued, running, uploading, or processing; refresh its status every 60 seconds and continue automatically when ready
@@ -36,7 +37,7 @@ Resolve these before creating the GitHub release or changing App Store Connect:
 
 - App ID or app name
 - Project GitHub repository
-- User-provided new version string, with one leading `v` or `V` removed for App Store Connect
+- New version string from the user, or from the current branch name when not supplied, with one leading `v` or `V` removed for App Store Connect
 - Platforms to include
 - Localizations to include
 - User-provided changelog text
@@ -48,7 +49,10 @@ Resolve these before creating the GitHub release or changing App Store Connect:
    - If the repository is ambiguous, ask only for the repository needed to resolve it
 
 2. Resolve the supplied version and changelog
-   - Ask for either input only if missing or empty
+   - If the version is missing, read the app project's current branch with `git branch --show-current` and extract the version from it, such as `1.2.3` from `release/1.2.3`, `v1.2.3`, or `1.2.3`
+   - Use the branch-derived version only when the branch name contains exactly one unambiguous version; otherwise, or on a detached HEAD, ask for the version
+   - Mention that the version was taken from the branch name in the first status update
+   - Ask for the changelog, or for a version that could not be derived, only if missing or empty
    - Remove one leading `v` or `V` from the supplied version for App Store Connect; keep the repository's existing tag naming convention for GitHub
    - Validate the normalized version before any writes
    - Preserve the supplied changelog text and line breaks without inventing, summarizing, or translating notes
